@@ -14,9 +14,9 @@ SetCompressor /SOLID zlib
 !include "x64.nsh"
 
 !define APP_NAME "CleanerSouGouIME"
-!define APP_VERSION "1.0.0"
+!define APP_VERSION "1.0.1"
 !define APP_PUBLISHER "CleanerSouGouIME contributors"
-!define APP_URL "https://github.com/Kldxst/CleanerSouGouIME"
+!define APP_URL "https://github.com/madlaxcb/CleanerSouGouIME"
 !ifndef DIST_DIR
   !define DIST_DIR "..\dist"
 !endif
@@ -35,7 +35,7 @@ ShowInstDetails show
 ShowUninstDetails show
 XPStyle on
 
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.1.0"
 VIAddVersionKey /LANG=2052 "ProductName" "CleanerSouGouIME"
 VIAddVersionKey /LANG=2052 "FileDescription" "搜狗输入法纯净安装器"
 VIAddVersionKey /LANG=2052 "CompanyName" "${APP_PUBLISHER}"

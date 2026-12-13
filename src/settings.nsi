@@ -13,12 +13,12 @@ RequestExecutionLevel user
 XPStyle on
 Icon "assets\app.ico"
 
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.1.0"
 VIAddVersionKey /LANG=2052 "ProductName" "CleanerSouGouIME 设置"
 VIAddVersionKey /LANG=2052 "FileDescription" "搜狗输入法纯净设置"
 VIAddVersionKey /LANG=2052 "CompanyName" "CleanerSouGouIME contributors"
 VIAddVersionKey /LANG=2052 "LegalCopyright" "AGPL-3.0-or-later"
-VIAddVersionKey /LANG=2052 "FileVersion" "1.0.0"
+VIAddVersionKey /LANG=2052 "FileVersion" "1.0.1"
 
 Page custom SettingsPage SettingsPageLeave
 

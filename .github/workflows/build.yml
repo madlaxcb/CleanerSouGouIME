@@ -13,6 +13,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Run regression tests
+        shell: pwsh
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Cleaner.ps1
+          if ($LASTEXITCODE -ne 0) { throw "Regression tests failed with code $LASTEXITCODE" }
+
       - name: Install NSIS
         shell: pwsh
         run: |

@@ -811,7 +811,7 @@ if (-not $DryRun) {
     try {
         $marker = [ordered]@{
             tool       = 'CleanerSouGouIME'
-            version    = '1.0.0'
+            version    = '1.0.1'
             date       = (Get-Date).ToString('s')
             installDir = $InstallDir
             sogouVer   = $script:PrimaryVersionDir

@@ -1,9 +1,9 @@
 # CleanerSouGouIME
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
-[![GitHub release](https://img.shields.io/github/v/release/Kldxst/CleanerSouGouIME)](https://github.com/Kldxst/CleanerSouGouIME/releases)
+[![GitHub release](https://img.shields.io/github/v/release/madlaxcb/CleanerSouGouIME)](https://github.com/madlaxcb/CleanerSouGouIME/releases)
 
-> **全网最强搜狗输入法** · 非官方、开源、可选择的搜狗输入法纯净安装器。
+> **全网最强搜狗输入法** · 非官方、开源、可选择的搜狗输入法纯净安装器（基于 `Kldxst/CleanerSouGouIME` 维护并完成安全加固与缺陷修复）。
 >
 > **默认精简**：账号、广告、推广、皮肤盒子入口、自动更新、搜索候选、遥测、非必要后台集成。
 >
@@ -26,12 +26,12 @@ CleanerSouGouIME 不是一个“破解版”，也不分发任何搜狗二进制
 
 ## 2. 功能
 
-### 2.0 自动下载 / 本地选择
+### 2.0 自动下载 / 本地选择 / 安全校验
 
-- **自动检测已安装**：读取 `HKLM\Software\SogouInput` / `WOW6432Node` 的 `Version` 与安装目录，并检查 `Resource.dll`、`SogouExe.exe`；若已安装，**跳过下载/官方安装**，直接进入组件精简；
-- **自动下载**：lite 版默认从搜狗官方 CDN 下载 16.11 安装包；签名 URL 过期时会自动抓取 `https://shurufa.sogou.com/windows` 上的最新 `sogou_pinyin_guanwang*.exe` 链接；
-- **本地选择**：也可以选择已下载的安装包；校验文件存在、体积 > 50 MB、PE `MZ` 头，并读取版本信息（不严格限制版本，非 16.11 会提示但仍可继续）；
-- 下载/校验失败会明确提示，不会静默调用损坏文件。
+- **自动检测已安装**：同时查询 32/64 位注册表视图 `HKLM\Software\SogouInput` 的 `Version` 与安装目录，**动态探测实际版本子目录**（不再写死 `16.11.0.6387`，自动适配其他 16.x 版本），检查 `Resource.dll` 与 `SogouExe.exe`（不再要求 `SGMyInput.exe`，已删原生 UI 重跑也不会误判损坏）；若已安装，**跳过下载/官方安装**，直接进入组件精简；
+- **自动下载与域名白名单**：lite 版默认从搜狗官方 CDN 下载安装包，签名 URL 过期时自动抓取 `https://shurufa.sogou.com/windows` 上的最新 `sogou_pinyin_guanwang*.exe` 链接；强制要求 `https://` 且目标主机位于官方白名单（`sogou.com` / `gtimg.com` / `qq.com`）；
+- **Authenticode 数字签名校验**：无论是自动下载、本地选择还是内嵌 full 安装包，执行前均强制校验体积、PE `MZ` 头以及 **搜狗/腾讯有效 Authenticode 数字签名**（校验失败不会删除用户本地文件），防止非官方或被篡改的可执行文件在管理员权限下运行；
+- **防参数注入与路径规范化**：安装目录与下载地址自动去除尾随反斜杠并拒绝非法引号/空白字符，避免命令行参数解析错位或注入。
 
 ### 2.1 可选组件
 
@@ -67,8 +67,9 @@ CleanerSouGouIME 不是一个“破解版”，也不分发任何搜狗二进制
 - 删除 5 条 IE 低权限提升策略；
 - 删除桌面 `搜狗皮肤盒子` 快捷方式；保留 `搜狗输入法修复器`；
 - 删除开始菜单里的推广链接、皮肤盒子；保留设置向导、修复器、设置、输入法管理器；
-- 删除 `HKLM\Software\SogouExtension`、`SogouInput.ppup`、`SogouInput.store.user`、`SogouInput\ErrorReport` 等非必要键；
-- 写入纯净默认值：关闭广告调度、输入法弹窗、状态栏皮肤推荐、宠物自动运行、汪仔候选、潘多拉盒子、自动换肤、AI 图片、数据收集、登录提示、新闻推送等。
+- 删除 `HKLM\Software\SogouExtension`、`HKCU\Software\SogouInput.store.user`、`HKCU\Software\SogouInput\ErrorReport` 等非必要键；
+- 写入纯净默认值：关闭广告调度、输入法弹窗、状态栏皮肤推荐、宠物自动运行、汪仔候选、潘多拉盒子、自动换肤、AI 图片、数据收集、登录提示等，并在 `HKCU\Software\SogouInput.ppup` 中写入 `NewsSwitch=0`、`NewsNewUser=0`、`NewsDisabledEx=1` 关闭新闻推送；
+- **精确进程查杀**：清理前仅终止路径归属于搜狗安装目录（或明确搜狗专属前缀）的进程，避免误杀其他软件的通用同名进程。
 
 这些操作会减少后台常驻进程、CEF 云代理、更新器、遥测模块和注册表轮询，从而降低空闲内存与启动负担。**不修改 Sogou 的核心 IME/TSF 二进制**，避免破坏输入稳定性。
 
@@ -86,11 +87,12 @@ CleanerSouGouIME 不是一个“破解版”，也不分发任何搜狗二进制
 - 开始菜单“设置”“设置向导”“输入法管理器”“修复器”快捷方式
 - 默认皮肤与基础配置
 
-### 2.4 可卸载
+### 2.4 可卸载（含防误删保护）
 
 - 安装目录放置 `CleanerSouGouIME-uninstall.exe`，开始菜单创建 **卸载 (纯净版)**；
-- 控制面板/设置 → 应用 → 搜狗输入法的 `UninstallString` 指向它；
-- 卸载时先调用官方 `Uninstall.exe`（如果存在），再强制清理残留文件、`SogouSvc` 服务、注册表、快捷方式、防火墙规则、IME 键盘布局和 `System32`/`SysWOW64` 下的搜狗 IME 文件；
+- 控制面板/设置 → 应用 → 搜狗输入法中已存在的 `UninstallString` / `QuietUninstallString` 会指向它（不向未使用的 64 位/32 位视图写入残缺注册表项），支持静默卸载 `/S`；
+- 卸载时自动探测 32/64 位注册表与动态版本目录，先调用官方 `Uninstall.exe`（如果存在），再强制清理残留文件、`SogouSvc` 服务、注册表、快捷方式、防火墙规则、IME 键盘布局和 `System32`/`SysWOW64` 下的搜狗 IME 文件；
+- **目录防误删校验**：严格拦截盘符根目录、`Windows`、`Program Files`、桌面、下载、用户目录等危险路径，且仅当目标目录包含搜狗或 CleanerSouGouIME 标志文件时才执行目录删除（独立运行脚本时可传 `-ForceRemoveDir` 显式覆盖），杜绝误删无关文件夹；
 - 默认保留用户词库/配置（`%APPDATA%\SogouInput` 等）；需要彻底删除时给 `uninstall.ps1` 传 `-RemoveUserData`。
 
 这样即使官方 `Uninstall.exe` 被误删或损坏，也能卸载。
@@ -106,7 +108,7 @@ CleanerSouGouIME 不是一个“破解版”，也不分发任何搜狗二进制
 - `beacon_sdk*`、`qimei*`、`Sogoulog*`、`crashrpt.exe`、`bugly\`（遥测/崩溃反馈）
 - 非必要的防火墙例外、IE 提升策略（`SogouSvc` 保活服务与 `SogouImeMgr` 计划任务保留）
 
-同时清理 `SogouExtension`、`SogouInput.ppup`、`SogouInput.store.user`、`SogouInput\ErrorReport` 等非必要注册表项，并写入关闭广告/弹窗/搜索候选/云候选/新闻的默认值。
+同时清理 `SogouExtension`、`SogouInput.store.user`、`SogouInput\ErrorReport` 等非必要注册表项，并写入关闭广告/弹窗/搜索候选/云候选/新闻（`SogouInput.ppup`）的默认值。
 
 **保留开机自启**（`SogouPyPreloader`），它可以在“纯净设置”中随时关闭；不修改 `SogouPY.ime`、`SogouTSF64.dll`、`UIPlugin.dll` 等核心二进制，避免破坏输入稳定性。实际内存收益取决于系统、版本和使用场景（是否使用云/工具箱/皮肤）。
 
@@ -125,7 +127,7 @@ CleanerSouGouIME 不是一个“破解版”，也不分发任何搜狗二进制
 - 删除 `%ProgramData%\SogouInput\Components`、`%APPDATA%\SogouInput\Components`、`%LOCALAPPDATA%\SogouInput\Components` 组件缓存；
 - 删除 `%TEMP%\*.scpf` 已下载组件包；
 - 同时删除 `SogouCloud`、`PinyinUp`、`SGDownload`、`shiply`，切断下载器；
-- 可选（默认开启）**“阻止搜狗联网下载扩展”**：为 `SGTool.exe`、`SogouExe.exe`、`SogouComMgr.exe` 等添加 Windows 防火墙出站阻止规则，即使程序尝试重新下载也会失败。
+- 可选（默认开启）**“阻止搜狗联网下载扩展”**：该选项与 `CleanSystem` 相互独立，为 `SGTool.exe`、`SogouComMgr.exe`、`SogouCloud.exe`、`PinyinUp.exe`、`SGDownload.exe` 添加 Windows 防火墙出站阻止规则（带 `netsh` 回退），不拦截 `SogouSvc` / `SogouImeBroker` / `SogouExe` 保活进程；若你显式勾选保留了“云输入”或“自动更新”，会自动放行对应程序。
 
 这样 IChat、PDF/商业中心、游戏中心、桌面宠物、系统美化等扩展不会在后台被 `SogouComMgr` 重新拉回来。
 
@@ -225,9 +227,19 @@ CleanerSouGouIME/
 │  ├─ DESIGN.md              # 设计说明与选择映射
 │  └─ MODULES.md            # 模块/文件对照表
 ├─ tests/
-│  └─ Test-Cleaner.ps1       # 模拟安装目录测试
-└─ .github/workflows/build.yml
+│  └─ Test-Cleaner.ps1       # 7 组自动化回归测试（清理/卸载/下载安全边界）
+└─ .github/workflows/
+   ├─ build.yml              # Push/PR 自动测试与 lite 构建
+   └─ release.yml            # Tag/手动触发自动打包并发布 GitHub Release
 ```
+
+## 6.1 v1.0.1 安全加固与修复记录
+
+- **下载与执行安全**：增加 HTTPS + 官方域名白名单校验与腾讯/搜狗 Authenticode 数字签名强制校验；修复安装器路径尾随反斜杠与参数注入隐患；修复选过本地文件再勾回自动下载时跳过下载与校验的问题；
+- **卸载器加固**：禁止删除无搜狗特征文件的目录及桌面/下载等危险路径；修复 `uninstall.nsi` 静默卸载（`/S`）相对跳转直接 `Abort` 的缺陷；补全 64 位注册表视图探测与防火墙清理；
+- **动态版本适配**：移除全项目对 `16.11.0.6387` 的硬编码依赖，全面支持自动探测搜狗 16.x 任意版本子目录；
+- **清理逻辑修复**：修复 `Remove-PathSafe` 兄弟目录前缀越界风险；修复 `-DryRun` 模式误删 `%TEMP%\*.scpf` 的缺陷；解耦 `BlockSogouNetwork` 与 `CleanSystem` 并兼容保留云输入/自动更新；修复 `BizCenter` 漏启 `biz_pdf`（uid 1039）；按进程路径精确查杀避免误杀无关软件；勾选“删除原生设置 UI”后不再弹出误导警告；
+- **构建与测试**：修复 `build.ps1` 自定义/绝对 `-OutputDir` 构建失败问题；扩展 `tests/Test-Cleaner.ps1` 至 7 组自动化测试并接入 CI。
 
 ## 7. 安全与合规
 
@@ -255,7 +267,7 @@ A：`-1` 通常表示无法启动官方安装包（临时目录执行限制、�
 A：到搜狗输入法官网手动下载安装包，重新运行 CleanerSouGouIME，在“选择官方安装包”页取消“自动下载”，选择本地文件即可。工具会校验 MZ 头和大小；版本不必严格是 16.11。
 
 **Q：为什么扩展功能会被自动下载回来？**
-A：`SogouComMgr.exe`/`SGTool.exe` 带有组件自动更新逻辑，会从 `dl.pinyin.sogou.com` 拉取 `.scpf` 包。新版默认勾选“阻止扩展组件自动下载”和“阻止搜狗联网下载扩展”：删除 `SogouComMgr`/`ComponentConfig`/`SuggList`、组件缓存和 `%TEMP%\*.scpf`，并给 `SGTool`、`SogouExe`、`SogouComMgr` 等加 Windows 防火墙出站阻止规则。若你手动取消了这两个勾选，扩展仍可能被拉回。
+A：`SogouComMgr.exe`/`SGTool.exe` 带有组件自动更新逻辑，会从 `dl.pinyin.sogou.com` 拉取 `.scpf` 包。新版默认勾选“阻止扩展组件自动下载”和“阻止搜狗联网下载扩展”：删除 `SogouComMgr`/`ComponentConfig`/`SuggList`、组件缓存和 `%TEMP%\*.scpf`，并给 `SGTool`、`SogouComMgr`、`SogouCloud`、`PinyinUp`、`SGDownload` 添加 Windows 防火墙出站阻止规则（不拦截保活进程；若手动勾选保留云输入/自动更新会自动放行对应程序）。若你手动取消了这两个勾选，扩展仍可能被拉回。
 
 **Q：输入法偶尔从语言栏消失、掉线怎么办？**
 A：默认保留 `SogouSvc` 服务、`SogouImeBroker.exe`、`SogouImeMgr` 计划任务、`ImeGuardCom` / `SgImeGuard` 和 `SogouPyPreloader` 这些保活链路，不要手动删除。若已被删除，重新运行安装器修复并重启；仍异常时先卸载再重装。
