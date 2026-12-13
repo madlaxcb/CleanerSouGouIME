@@ -94,13 +94,13 @@ Function .onInit
     Push $INSTDIR
     Call TrimTrailingBackslash
     Pop $INSTDIR
-    ; Never allow a drive root (e.g. C:\) as the uninstall target.
+    ; Only allow a local drive-letter subdirectory (e.g. C:\Program Files (x86)\SogouInput).
+    ; Reject UNC shares (\\server\share), device/volume paths (\\?\...), and drive roots (C:\).
     StrLen $0 $INSTDIR
-    ${If} $0 == 3
-      StrCpy $1 $INSTDIR 2 1
-      ${If} $1 == ":\"
-        StrCpy $INSTDIR ""
-      ${EndIf}
+    StrCpy $1 $INSTDIR 2 1
+    ${If} $0 <= 3
+    ${OrIf} $1 != ":\"
+      StrCpy $INSTDIR ""
     ${EndIf}
   ${EndIf}
 

@@ -218,9 +218,36 @@ function Get-SogouInstallDirFromRegistry {
 
 function Test-IsDangerousDir([string]$Dir) {
     if ([string]::IsNullOrWhiteSpace($Dir)) { return $true }
-    $norm = ''
-    try { $norm = [System.IO.Path]::GetFullPath($Dir).TrimEnd('\') } catch { return $true }
-    if ($norm -match '^[A-Za-z]:$') { return $true }
+    $trimmed = $Dir.Trim().Trim('"')
+    # Reject UNC shares (\\server\share), device/volume paths (\\?\..., \\.\...),
+    # drive-relative bare letters (C:), and forward-slash network paths before
+    # calling GetFullPath (which would resolve bare "C:" to the working directory).
+    if ($trimmed.StartsWith('\\') -or $trimmed.StartsWith('//')) { return $true }
+    if ($trimmed -match '^[A-Za-z]:\\?$') { return $true }
+
+    $full = ''
+    try { $full = [System.IO.Path]::GetFullPath($trimmed) } catch { return $true }
+    if ($full.StartsWith('\\') -or $full.StartsWith('//')) { return $true }
+
+    $norm = $full.TrimEnd('\')
+    # Only allow a standard local drive-letter subdirectory (e.g. C:\Program Files\SogouInput).
+    # This rejects drive roots (C:\ / C:), non-drive volume roots, and relative paths.
+    if ($norm -notmatch '^[A-Za-z]:\\.+') { return $true }
+
+    try {
+        $root = [System.IO.Path]::GetPathRoot($full).TrimEnd('\')
+        if ($norm.Equals($root, [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+    } catch { return $true }
+
+    # Refuse reparse points (symlinks / junctions / mounted volume roots).
+    try {
+        if (Test-Path -LiteralPath $norm) {
+            $item = Get-Item -LiteralPath $norm -Force -ErrorAction SilentlyContinue
+            if ($item -and (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)) {
+                return $true
+            }
+        }
+    } catch { return $true }
 
     $blocked = New-Object System.Collections.Generic.List[string]
     foreach ($cand in @(
@@ -346,6 +373,10 @@ if ([string]::IsNullOrWhiteSpace($InstallDir) -and -not [string]::IsNullOrWhiteS
 
 $canDeleteInstallDir = $false
 if (-not [string]::IsNullOrWhiteSpace($InstallDir)) {
+    if (Test-IsDangerousDir $InstallDir) {
+        Write-Log "Refusing unsafe install directory: $InstallDir"
+        exit 3
+    }
     try {
         $InstallDir = [System.IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
     } catch {

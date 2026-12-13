@@ -167,6 +167,17 @@ CleanSystem=0
     Assert-True ($text6c -match [regex]::Escape("$ver\Uninstall\Uninstall.exe")) 'Test6c: uninstall.ps1 did not discover dynamic version Uninstall.exe'
     Assert-True (Test-Path -LiteralPath (Join-Path $install 'SogouExe\SogouExe.exe')) 'Test6c: uninstall.ps1 DryRun modified files'
 
+    foreach ($unsafeRoot in @(
+        '\\server\share\',
+        '\\server\share',
+        '\\?\Volume{01234567-89ab-cdef-0123-456789abcdef}\',
+        'C:\'
+    )) {
+        $out6d = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $uninstaller -InstallDir $unsafeRoot -DryRun 2>&1
+        Assert-True ($LASTEXITCODE -eq 3) "Test6d: uninstall.ps1 must refuse unsafe/non-drive root '$unsafeRoot' (got exit $LASTEXITCODE)"
+        Assert-True ((($out6d | Out-String)) -match 'Refusing unsafe install directory') "Test6d: missing unsafe directory log for '$unsafeRoot'"
+    }
+
     # -----------------------------------------------------------------------
     # Test 7: download.ps1 enforces HTTPS, official domain whitelist, and signature
     # -----------------------------------------------------------------------
